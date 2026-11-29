@@ -1,41 +1,526 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#167d9a">
 <title>الاختبار الإلكتروني</title>
+
 <style>
-*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;background:#edf3f5;margin:0;padding:16px;color:#172a30}
-main{max-width:760px;margin:20px auto;background:#fff;border-radius:16px;padding:20px;box-shadow:0 4px 18px #0001}
-h1{color:#145b70;font-size:22px;margin:0 0 8px}.muted{color:#63777d;font-size:13px;line-height:1.8}
-label{display:block;font-weight:bold;margin:14px 0 6px}input,textarea{width:100%;padding:12px;border:1px solid #b9cbd0;border-radius:9px;font:15px Tahoma}
-.question{border:1px solid #d8e4e7;border-radius:12px;padding:14px;margin:14px 0}.question h3{font-size:16px;margin:0 0 8px}.marks{color:#8b2831;font-size:12px}
-button{border:0;border-radius:9px;background:#167d9a;color:white;padding:12px 18px;font: bold 14px Tahoma;cursor:pointer}
-button:disabled{opacity:.5}.status{margin:12px 0;padding:10px;border-radius:8px;background:#eef8fa;white-space:pre-wrap}
-#timer{font-weight:bold;color:#a12a2a} [hidden]{display:none!important}
-</style></head>
-<body><main>
-<h1 id="title">الاختبار الإلكتروني</h1><p id="meta" class="muted">جارٍ تحميل الاختبار...</p>
-<div id="status" class="status">يرجى الانتظار...</div>
+*{box-sizing:border-box}
+
+body{
+font-family:Tahoma,Arial,sans-serif;
+background:#edf3f5;
+margin:0;
+padding:16px;
+color:#172a30;
+}
+
+main{
+max-width:800px;
+margin:20px auto;
+background:#fff;
+border-radius:16px;
+padding:22px;
+box-shadow:0 4px 18px #0001;
+}
+
+h1{
+color:#145b70;
+font-size:23px;
+margin:0 0 12px;
+text-align:center;
+}
+
+.muted{
+color:#63777d;
+font-size:14px;
+line-height:1.9;
+}
+
+label{
+display:block;
+font-weight:bold;
+margin:15px 0 7px;
+}
+
+input,textarea{
+width:100%;
+padding:13px;
+border:1px solid #b9cbd0;
+border-radius:9px;
+font:16px Tahoma;
+background:#fff;
+}
+
+textarea{
+resize:vertical;
+min-height:90px;
+}
+
+input:focus,textarea:focus{
+outline:2px solid #167d9a;
+border-color:#167d9a;
+}
+
+button{
+border:0;
+border-radius:9px;
+background:#167d9a;
+color:white;
+padding:13px 20px;
+font:bold 15px Tahoma;
+cursor:pointer;
+width:100%;
+margin-top:16px;
+}
+
+button:disabled{
+opacity:.5;
+cursor:not-allowed;
+}
+
+.status{
+margin:15px 0;
+padding:13px;
+border-radius:9px;
+background:#eef8fa;
+line-height:1.9;
+white-space:pre-wrap;
+}
+
+.question{
+border:1px solid #d8e4e7;
+border-radius:12px;
+padding:16px;
+margin:16px 0;
+background:#fff;
+}
+
+.question h3{
+font-size:17px;
+line-height:1.8;
+margin:0 0 8px;
+color:#145b70;
+}
+
+.marks{
+color:#a12a2a;
+font-size:13px;
+margin-bottom:10px;
+}
+
+#timer{
+font-weight:bold;
+font-size:19px;
+color:#a12a2a;
+text-align:center;
+padding:12px;
+background:#fff1f1;
+border-radius:9px;
+}
+
+.header-info{
+text-align:center;
+border-bottom:2px solid #e1ecef;
+padding-bottom:12px;
+margin-bottom:16px;
+}
+
+#submit{
+background:#16804a;
+}
+
+[hidden]{
+display:none!important;
+}
+
+@media(max-width:480px){
+main{padding:15px;margin:5px auto}
+h1{font-size:20px}
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<div class="header-info">
+<h1 id="title">الاختبار الإلكتروني</h1>
+<p id="meta" class="muted">جارٍ تحميل الاختبار...</p>
+</div>
+
+<div id="status" class="status">
+يرجى الانتظار حتى تحميل الاختبار...
+</div>
+
 <section id="entry" hidden>
-<label for="studentName">اسم الطالب</label><input id="studentName" maxlength="160" required>
-<label for="studentRef">رقم الطالب / الفصل (اختياري)</label><input id="studentRef" maxlength="120">
-<p id="durationNote" class="muted"></p><button id="begin">بدء الاختبار</button>
+
+<label for="studentName">اسم الطالب الكامل</label>
+<input
+id="studentName"
+type="text"
+maxlength="160"
+autocomplete="name"
+placeholder="اكتب اسمك الكامل"
+required
+>
+
+<label for="studentRef">رقم الطالب أو الفصل (اختياري)</label>
+<input
+id="studentRef"
+type="text"
+maxlength="120"
+placeholder="رقم الطالب أو الفصل"
+>
+
+<p id="durationNote" class="muted"></p>
+
+<button id="begin" type="button">
+بدء الاختبار
+</button>
+
 </section>
+
 <section id="exam" hidden>
-<p id="timer"></p><div id="questions"></div>
-<button id="submit">إرسال الإجابات</button>
+
+<p id="timer"></p>
+
+<div id="questions"></div>
+
+<button id="submit" type="button">
+إرسال الإجابات
+</button>
+
 </section>
+
 </main>
+
 <script>
+'use strict';
+
 const token = {{ token|tojson }};
-const statusBox=document.getElementById('status');
-let attemptToken=null, deadline=null, timerHandle=null;
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Type':'application/json',...(opts.headers||{})},...opts});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'تعذر الاتصال بالخادم');return d}
-function showQuestions(items){const host=document.getElementById('questions');host.innerHTML='';items.forEach((q,i)=>{const card=document.createElement('div');card.className='question';const title=q.text||q.title||('السؤال '+(i+1));const lines=Array.isArray(q.lines)?q.lines:[];card.innerHTML='<h3>'+(i+1)+'. '+esc(title)+'</h3><div class="marks">'+(q.marks?'الدرجة: '+esc(q.marks):'')+'</div>'+lines.map(x=>'<p class="muted">'+esc(x)+'</p>').join('')+'<label for="answer_'+i+'">الإجابة</label><textarea id="answer_'+i+'" rows="3" data-qid="'+esc(q.id||('q'+(i+1)))+'"></textarea>';host.appendChild(card)})}
-function startTimer(minutes){if(!minutes)return;deadline=Date.now()+minutes*60000;const el=document.getElementById('timer');const tick=()=>{const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));el.textContent='الوقت المتبقي: '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(left<=0){clearInterval(timerHandle);document.getElementById('submit').click()}};tick();timerHandle=setInterval(tick,1000)}
-(async()=>{try{const d=await api('/api/v1/student/'+encodeURIComponent(token));document.getElementById('title').textContent=d.title;document.getElementById('meta').textContent=[d.subject,d.grade].filter(Boolean).join(' • ')||'اختبار إلكتروني';document.getElementById('durationNote').textContent=d.duration_minutes?'المدة: '+d.duration_minutes+' دقيقة من وقت بدء الطالب.':'لا توجد مدة محددة.';window.examDuration=d.duration_minutes;window.examQuestions=d.questions;statusBox.textContent='أدخل اسمك ثم اضغط بدء الاختبار.';document.getElementById('entry').hidden=false}catch(e){statusBox.textContent=e.message}})();
-document.getElementById('begin').onclick=async()=>{const name=document.getElementById('studentName').value.trim();if(!name){alert('اكتب اسم الطالب أولاً.');return}try{const d=await api('/api/v1/student/'+encodeURIComponent(token)+'/start',{method:'POST',body:'{}'});attemptToken=d.attempt_token;document.getElementById('entry').hidden=true;document.getElementById('exam').hidden=false;statusBox.textContent='بدأ الاختبار. أرسل إجاباتك قبل انتهاء الوقت.';showQuestions(window.examQuestions||[]);startTimer(d.duration_minutes)}catch(e){statusBox.textContent=e.message}};
-document.getElementById('submit').onclick=async()=>{if(!attemptToken)return;const answers={};document.querySelectorAll('#questions textarea').forEach(el=>answers[el.dataset.qid]=el.value.trim());const button=document.getElementById('submit');button.disabled=true;try{const d=await api('/api/v1/student/'+encodeURIComponent(token)+'/submit',{method:'POST',body:JSON.stringify({attempt_token:attemptToken,student_name:document.getElementById('studentName').value.trim(),student_ref:document.getElementById('studentRef').value.trim(),answers})});clearInterval(timerHandle);document.getElementById('exam').hidden=true;statusBox.textContent=d.message||'تم استلام إجاباتك.'}catch(e){statusBox.textContent=e.message;button.disabled=false}};
-</script></body></html>
+
+const statusBox = document.getElementById('status');
+
+let attemptToken = null;
+let timerHandle = null;
+let deadline = null;
+let submitting = false;
+let examQuestions = [];
+let examDuration = 0;
+
+async function api(path, options = {}) {
+
+    const response = await fetch(path, {
+        ...options,
+        headers: {
+            'Content-Type': 'application/json',
+            ...(options.headers || {})
+        }
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+        throw new Error(
+            data.error || data.message || 'تعذر الاتصال بالخادم.'
+        );
+    }
+
+    return data;
+}
+
+function showStatus(message) {
+    statusBox.textContent = message;
+    statusBox.hidden = false;
+}
+
+function showQuestions(items) {
+
+    const host = document.getElementById('questions');
+
+    host.replaceChildren();
+
+    items.forEach((question, index) => {
+
+        const card = document.createElement('div');
+        card.className = 'question';
+
+        const title = document.createElement('h3');
+
+        title.textContent =
+            (index + 1) + '. ' +
+            (question.text || question.title || 'السؤال');
+
+        card.appendChild(title);
+
+        if (question.marks) {
+
+            const marks = document.createElement('div');
+
+            marks.className = 'marks';
+            marks.textContent = 'الدرجة: ' + question.marks;
+
+            card.appendChild(marks);
+        }
+
+        if (Array.isArray(question.lines)) {
+
+            question.lines.forEach(line => {
+
+                const paragraph = document.createElement('p');
+
+                paragraph.className = 'muted';
+                paragraph.textContent = line;
+
+                card.appendChild(paragraph);
+            });
+        }
+
+        const label = document.createElement('label');
+
+        label.textContent = 'الإجابة';
+
+        const answer = document.createElement('textarea');
+
+        answer.id = 'answer_' + index;
+        answer.rows = 4;
+        answer.dataset.qid =
+            String(question.id || ('q' + (index + 1)));
+
+        answer.placeholder = 'اكتب إجابتك هنا...';
+
+        card.appendChild(label);
+        card.appendChild(answer);
+
+        host.appendChild(card);
+    });
+}
+
+function startTimer(minutes) {
+
+    if (!minutes || minutes <= 0) {
+        document.getElementById('timer').textContent =
+            'لا يوجد وقت محدد للاختبار.';
+        return;
+    }
+
+    deadline = Date.now() + minutes * 60000;
+
+    const timerElement = document.getElementById('timer');
+
+    function tick() {
+
+        const remaining = Math.max(
+            0,
+            Math.ceil((deadline - Date.now()) / 1000)
+        );
+
+        const mins = Math.floor(remaining / 60);
+
+        const secs = remaining % 60;
+
+        timerElement.textContent =
+            'الوقت المتبقي: ' +
+            mins + ':' + String(secs).padStart(2, '0');
+
+        if (remaining <= 0) {
+
+            clearInterval(timerHandle);
+
+            timerElement.textContent = 'انتهى وقت الاختبار.';
+
+            submitAnswers(true);
+        }
+    }
+
+    tick();
+
+    timerHandle = setInterval(tick, 1000);
+}
+
+async function loadExam() {
+
+    try {
+
+        const data = await api(
+            '/api/v1/student/' + encodeURIComponent(token)
+        );
+
+        document.getElementById('title').textContent =
+            data.title || 'الاختبار الإلكتروني';
+
+        document.getElementById('meta').textContent =
+            [data.subject, data.grade]
+            .filter(Boolean)
+            .join(' • ') || 'اختبار إلكتروني';
+
+        examQuestions = Array.isArray(data.questions)
+            ? data.questions
+            : [];
+
+        examDuration = Number(data.duration_minutes) || 0;
+
+        document.getElementById('durationNote').textContent =
+            examDuration > 0
+            ? 'مدة الاختبار: ' + examDuration +
+              ' دقيقة من لحظة بدء الطالب.'
+            : 'لا توجد مدة محددة للاختبار.';
+
+        if (!examQuestions.length) {
+            showStatus('لا توجد أسئلة منشورة في هذا الاختبار حالياً.');
+            return;
+        }
+
+        showStatus('تم تحميل الاختبار بنجاح. أدخل اسمك لبدء الاختبار.');
+
+        document.getElementById('entry').hidden = false;
+
+    } catch (error) {
+
+        showStatus(error.message);
+    }
+}
+
+document.getElementById('begin').addEventListener(
+    'click',
+    async function() {
+
+        const name = document.getElementById('studentName')
+            .value.trim();
+
+        if (!name) {
+            alert('يرجى كتابة اسم الطالب أولاً.');
+            return;
+        }
+
+        const button = this;
+
+        button.disabled = true;
+
+        try {
+
+            const data = await api(
+                '/api/v1/student/' +
+                encodeURIComponent(token) +
+                '/start',
+                {
+                    method: 'POST',
+                    body: JSON.stringify({})
+                }
+            );
+
+            if (!data.attempt_token) {
+                throw new Error('لم يتم استلام رمز بدء الاختبار.');
+            }
+
+            attemptToken = data.attempt_token;
+
+            document.getElementById('entry').hidden = true;
+
+            document.getElementById('exam').hidden = false;
+
+            showStatus(
+                'بدأ الاختبار بنجاح. أجب عن الأسئلة ثم أرسل إجاباتك.'
+            );
+
+            showQuestions(examQuestions);
+
+            startTimer(
+                Number(data.duration_minutes) || examDuration
+            );
+
+        } catch (error) {
+
+            showStatus(error.message);
+
+            button.disabled = false;
+        }
+    }
+);
+
+async function submitAnswers(automatic = false) {
+
+    if (!attemptToken || submitting) {
+        return;
+    }
+
+    submitting = true;
+
+    clearInterval(timerHandle);
+
+    const button = document.getElementById('submit');
+
+    button.disabled = true;
+
+    const answers = {};
+
+    document.querySelectorAll(
+        '#questions textarea'
+    ).forEach(element => {
+
+        answers[element.dataset.qid] =
+            element.value.trim();
+    });
+
+    try {
+
+        const data = await api(
+            '/api/v1/student/' +
+            encodeURIComponent(token) +
+            '/submit',
+            {
+                method: 'POST',
+                body: JSON.stringify({
+                    attempt_token: attemptToken,
+
+                    student_name:
+                        document.getElementById('studentName')
+                        .value.trim(),
+
+                    student_ref:
+                        document.getElementById('studentRef')
+                        .value.trim(),
+
+                    answers: answers
+                })
+            }
+        );
+
+        document.getElementById('exam').hidden = true;
+
+        attemptToken = null;
+
+        showStatus(
+            data.message ||
+            (automatic
+                ? 'انتهى وقت الاختبار وتم إرسال الإجابات.'
+                : 'تم إرسال إجاباتك بنجاح. شكراً لك.')
+        );
+
+    } catch (error) {
+
+        submitting = false;
+
+        button.disabled = false;
+
+        showStatus(
+            'تعذر إرسال الإجابات: ' + error.message +
+            '\nيرجى المحاولة مرة أخرى.'
+        );
+    }
+}
+
+document.getElementById('submit').addEventListener(
+    'click',
+    () => submitAnswers(false)
+);
+
+loadExam();
+
+</script>
+</body>
+</html>
