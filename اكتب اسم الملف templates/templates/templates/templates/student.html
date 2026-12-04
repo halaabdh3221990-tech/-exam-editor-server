@@ -35,13 +35,16 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <h1 id="title">الاختبار الإلكتروني</h1>
 <p id="meta" class="muted">جارٍ تحميل الاختبار...</p>
 </div>
+
 <div id="status" class="status">يرجى الانتظار حتى تحميل الاختبار...</div>
 
 <section id="entry" hidden>
 <label for="studentName">اسم الطالب الكامل</label>
 <input id="studentName" type="text" maxlength="160" autocomplete="name" placeholder="اكتب اسمك الكامل">
+
 <label for="studentRef">رقم الطالب أو الفصل (اختياري)</label>
 <input id="studentRef" type="text" maxlength="120" placeholder="رقم الطالب أو الفصل">
+
 <p id="durationNote" class="muted"></p>
 <button id="begin" type="button">بدء الاختبار</button>
 </section>
@@ -80,6 +83,7 @@ async function api(path, options = {}) {
     if (!response.ok) {
         throw new Error(data.error || data.message || 'تعذر الاتصال بالخادم.');
     }
+
     return data;
 }
 
@@ -157,12 +161,16 @@ function startTimer(minutes) {
     }
 
     tick();
-    if (deadline > Date.now()) timerHandle = setInterval(tick, 1000);
+    if (deadline > Date.now()) {
+        timerHandle = setInterval(tick, 1000);
+    }
 }
 
 async function loadExam() {
     try {
-        const data = await api('/api/v1/student/' + encodeURIComponent(token));
+        const data = await api(
+            '/api/v1/student/' + encodeURIComponent(token)
+        );
 
         document.getElementById('title').textContent =
             data.title || 'الاختبار الإلكتروني';
@@ -277,7 +285,10 @@ async function submitAnswers(automatic = false) {
     }
 }
 
-document.getElementById('submit').addEventListener('click', () => submitAnswers(false));
+document.getElementById('submit').addEventListener(
+    'click',
+    () => submitAnswers(false)
+);
 
 loadExam();
 </script>
