@@ -543,22 +543,410 @@ function collectAnswers() {
         }
 
         if (element.checked) {
-            groups.get(id).push(element.value);
+
+<script>
+'use strict';
+
+const token = {{ token|tojson }};
+
+const statusBox = document.getElementById('status');
+
+let attemptToken = null;
+let timerHandle = null;
+let deadline = null;
+let submitting = false;
+let examQuestions = [];
+let examDuration = 30;
+let examLoaded = false;
+
+async function api(path, options = {}) {
+    const response = await fetch(path, {
+        ...options,
+        headers: {
+            'Content-Type': 'application/json',
+            ...(options.headers || {})
         }
     });
 
-    groups.forEach((values, id) => {
+    const data = await response.json().catch(() => ({}));
 
-        const inputs = document.querySelectorAll(
-            '#questions input[data-qid="' + id + '"]'
+    if (!response.ok) {
+        throw new Error(
+            data.error || data.message || 'تعذر الاتصال بالخادم.'
+        );
+    }
+
+    return data;
+}
+
+function showStatus(message) {
+    statusBox.textContent = message;
+    statusBox.hidden = false;
+}
+
+function safeText(value) {
+    return value === null || value === undefined
+        ? ''
+        : String(value);
+}
+
+function getOptions(question) {
+    const options =
+        question.options ??
+        question.choices ??
+        question.answers;
+
+    return Array.isArray(options) ? options : [];
+}
+
+function renderOptions(card, question, questionId, index) {
+
+    const options = getOptions(question);
+
+    if (!options.length) return false;
+
+    const multiple =
+        question.multiple === true ||
+        ['multiple', 'checkbox', 'multi'].includes(
+            String(question.type || '').toLowerCase()
         );
 
-        const isMultiple = inputs.length &&
-            inputs[0].type === 'checkbox';
+    options.forEach(option => {
 
-        answers[id] = isMultiple
-            ? values
-            : (values[0] || '');
+        const value = typeof option === 'object'
+            ? safeText(
+                option.value ??
+                option.id ??
+                option.text ??
+                option.label
+            )
+            : safeText(option);
+
+        const labelText = typeof option === 'object'
+            ? safeText(
+                option.text ??
+                option.label ??
+                option.value
+            )
+            : safeText(option);
+
+        const label = document.createElement('label');
+        label.className = 'option';
+
+        const input = document.createElement('input');
+
+        input.type = multiple ? 'checkbox' : 'radio';
+        input.name = 'question_' + index;
+        input.value = value;
+        input.dataset.qid = questionId;
+
+        const text = document.createElement('span');
+        text.textContent = labelText;
+
+        label.appendChild(input);
+        label.appendChild(text);
+        card.appendChild(label);
+    });
+
+    return true;
+}
+
+function showQuestions(items) {
+
+    const host = document.getElementById('questions');
+    host.replaceChildren();
+
+    if (!Array.isArray(items) || !items.length) {
+        throw new Error('لا توجد أسئلة في هذا الاختبار.');
+    }
+
+    items.forEach((question, index) => {
+
+        if (!question || typeof question !== 'object') {
+            return;
+        }
+
+        const questionId = safeText(
+            question.id !== undefined
+                ? question.id
+                : index
+        );
+
+        const card = document.createElement('div');
+        card.className = 'question';
+
+        const title = document.createElement('h3');
+
+        title.textContent =
+            (index + 1) + '. ' +
+            safeText(
+                question.text ||
+                question.title ||
+                question.content ||
+                'السؤال'
+            );
+
+        card.appendChild(title);
+
+        if (question.marks !== undefined) {
+            const marks = document.createElement('div');
+            marks.className = 'marks';
+            marks.textContent = 'الدرجة: ' + question.marks;
+            card.appendChild(marks);
+        }
+
+        if (Array.isArray(question.lines)) {
+            question.lines.forEach(line => {
+                const paragraph = document.createElement('p');
+                paragraph.className = 'muted';
+                paragraph.textContent = safeText(line);
+                card.appendChild(paragraph);
+            });
+        }
+
+        const imageSource =
+            question.image_url ||
+            question.imageUrl ||
+            question.image;
+
+        if (typeof imageSource === 'string' && imageSource) {
+            try {
+                let validImage = false;
+                let imageUrl = imageSource;
+
+                if (imageSource.startsWith('data:image/')) {
+                    validImage = true;
+                } else {
+                    const parsed = new URL(
+                        imageSource,
+                        window.location.origin
+                    );
+
+                    if (['http:', 'https:'].includes(parsed.protocol)) {
+                        validImage = true;
+                        imageUrl = parsed.href;
+                    }
+                }
+
+                if (validImage) {
+                    const image = document.createElement('img');
+                    image.src = imageUrl;
+                    image.alt = 'صورة السؤال';
+                    image.style.maxWidth = '100%';
+                    image.style.height = 'auto';
+                    image.style.borderRadius = '10px';
+                    card.appendChild(image);
+                }
+            } catch (_) {}
+        }
+
+        let hasOptions = renderOptions(
+            card,
+            question,
+            questionId,
+            index
+        );
+
+        const type = String(question.type || '').toLowerCase();
+
+        if (!hasOptions &&
+            ['true_false', 'boolean'].includes(type)) {
+
+            hasOptions = renderOptions(
+                card,
+                {options: ['صح', 'خطأ']},
+                questionId,
+                index
+            );
+        }
+
+        if (!hasOptions) {
+            const answer = document.createElement('textarea');
+            answer.placeholder = 'اكتب إجابتك هنا...';
+            answer.rows = 4;
+            answer.dataset.qid = questionId;
+            card.appendChild(answer);
+        }
+
+        host.appendChild(card);
+    });
+
+    if (!host.children.length) {
+        throw new Error('تعذر عرض أسئلة الاختبار.');
+    }
+}
+
+async function loadExam() {
+
+    try {
+
+        const data = await api(
+            '/api/v1/student/' + encodeURIComponent(token)
+        );
+
+        examQuestions = Array.isArray(data.questions)
+            ? data.questions
+            : [];
+
+        if (!examQuestions.length) {
+            throw new Error('الاختبار لا يحتوي على أسئلة.');
+        }
+
+        examDuration = Number(data.duration_minutes) || 30;
+
+        document.getElementById('title').textContent =
+            data.title || 'الاختبار الإلكتروني';
+
+        document.getElementById('meta').textContent =
+            'مدة الاختبار: ' + examDuration + ' دقيقة';
+
+        document.getElementById('durationNote').textContent =
+            'مدة الاختبار المحددة: ' + examDuration + ' دقيقة.';
+
+        document.getElementById('entry').hidden = false;
+
+        showStatus(
+            'تم تحميل الاختبار بنجاح. أدخل اسمك لبدء الاختبار.'
+        );
+
+        examLoaded = true;
+
+    } catch (error) {
+
+        showStatus('تعذر تحميل الاختبار: ' + error.message);
+    }
+}
+
+async function startExam() {
+
+    if (!examLoaded || attemptToken || submitting) return;
+
+    const button = document.getElementById('begin');
+
+    const studentName = document.getElementById('studentName')
+        .value.trim();
+
+    const studentRef = document.getElementById('studentRef')
+        .value.trim();
+
+    if (!studentName) {
+        showStatus('يرجى كتابة اسم الطالب أولاً.');
+        return;
+    }
+
+    button.disabled = true;
+
+    try {
+
+        // تجهيز الأسئلة قبل إنشاء محاولة على الخادم
+        showQuestions(examQuestions);
+
+        const data = await api(
+            '/api/v1/student/' + encodeURIComponent(token) + '/start',
+            {
+                method: 'POST',
+                body: JSON.stringify({
+                    student_name: studentName,
+                    student_ref: studentRef
+                })
+            }
+        );
+
+        if (!data.attempt_token) {
+            throw new Error('لم يتم استلام رمز بدء الاختبار.');
+        }
+
+        attemptToken = data.attempt_token;
+
+        document.getElementById('entry').hidden = true;
+        document.getElementById('exam').hidden = false;
+
+        showStatus(
+            'بدأ الاختبار بنجاح. أجب عن الأسئلة ثم أرسل إجاباتك.'
+        );
+
+        startTimer(
+            Number(data.duration_minutes) || examDuration
+        );
+
+    } catch (error) {
+
+        showStatus('تعذر بدء الاختبار: ' + error.message);
+        button.disabled = false;
+    }
+}
+
+function startTimer(minutes) {
+
+    clearInterval(timerHandle);
+
+    deadline = Date.now() + minutes * 60 * 1000;
+
+    function updateTimer() {
+
+        const remaining = Math.max(
+            0,
+            Math.ceil((deadline - Date.now()) / 1000)
+        );
+
+        const min = Math.floor(remaining / 60);
+        const sec = remaining % 60;
+
+        document.getElementById('timer').textContent =
+            'الوقت المتبقي: ' +
+            String(min).padStart(2, '0') + ':' +
+            String(sec).padStart(2, '0');
+
+        if (remaining <= 0) {
+            clearInterval(timerHandle);
+            timerHandle = null;
+            submitAnswers(true);
+        }
+    }
+
+    updateTimer();
+
+    timerHandle = setInterval(updateTimer, 1000);
+}
+
+function collectAnswers() {
+
+    const answers = {};
+
+    document.querySelectorAll(
+        '#questions textarea'
+    ).forEach(element => {
+
+        answers[element.dataset.qid] =
+            element.value.trim();
+    });
+
+    const groups = new Map();
+
+    document.querySelectorAll(
+        '#questions input[type="radio"], ' +
+        '#questions input[type="checkbox"]'
+    ).forEach(element => {
+
+        const id = element.dataset.qid;
+
+        if (!groups.has(id)) {
+            groups.set(id, {
+                values: [],
+                multiple: element.type === 'checkbox'
+            });
+        }
+
+        if (element.checked) {
+            groups.get(id).values.push(element.value);
+        }
+    });
+
+    groups.forEach((group, id) => {
+
+        answers[id] = group.multiple
+            ? group.values
+            : (group.values[0] || '');
     });
 
     return answers;
@@ -577,6 +965,8 @@ async function submitAnswers(automatic = false) {
     button.disabled = true;
 
     const answers = collectAnswers();
+
+    showStatus('جارٍ إرسال الإجابات...');
 
     try {
 
@@ -625,8 +1015,8 @@ document.getElementById('submit').addEventListener(
 );
 
 loadExam();
-
 </script>
+
 
 </body>
 </html>
