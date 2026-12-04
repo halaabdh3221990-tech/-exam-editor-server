@@ -11,6 +11,15 @@ from sqlalchemy import UniqueConstraint
 
 app = Flask(__name__)
 
+from flask_cors import CORS
+
+CORS(
+    app,
+    resources={r"/api/*": {"origins": "*"}},
+    allow_headers=["Content-Type", "Authorization"],
+    methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+)
+
 # -------------------------------------------------
 # Configuration
 # -------------------------------------------------
