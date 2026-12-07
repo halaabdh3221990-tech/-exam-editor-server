@@ -11,6 +11,35 @@ from sqlalchemy import UniqueConstraint
 
 app = Flask(__name__)
 
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+
+
+def find_student_template():
+    matches = list(BASE_DIR.rglob("student.html"))
+
+    if not matches:
+        return None
+
+    # Prefer the folder containing the actual student page.
+    matches.sort(key=lambda p: len(p.parts))
+    return str(matches[0].parent)
+
+
+template_folder = find_student_template()
+
+if template_folder:
+    app.template_folder = template_folder
+else:
+    raise RuntimeError(
+        "student.html not found in the repository folders"
+    )
+
+
+if template_folder:
+    app.template_folder = template_folder
+
 from flask_cors import CORS
 
 CORS(
