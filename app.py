@@ -2,45 +2,62 @@ import os
 import secrets
 from datetime import datetime, timezone, timedelta
 from functools import wraps
+from pathlib import Path
 
 from flask import Flask, jsonify, request, render_template
 from flask_sqlalchemy import SQLAlchemy
+from flask_cors import CORS
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 from sqlalchemy import UniqueConstraint
 
 
-app = Flask(__name__)
-
-from pathlib import Path
+# -------------------------------------------------
+# Flask app and automatic student-template detection
+# -------------------------------------------------
 
 BASE_DIR = Path(__file__).resolve().parent
 
 
 def find_student_template():
-    matches = list(BASE_DIR.rglob("student.html"))
-
-    if not matches:
-        return None
-
-    # Prefer the folder containing the actual student page.
-    matches.sort(key=lambda p: len(p.parts))
-    return str(matches[0].parent)
-
-
-template_folder = find_student_template()
-
-if template_folder:
-    app.template_folder = template_folder
-else:
-    raise RuntimeError(
-        "student.html not found in the repository folders"
+    """
+    Find student.html without relying on the browser's translated
+    display of folder names. Prefer the standard templates folder,
+    then an Arabic-named equivalent, then the shortest real match.
+    """
+    preferred_folders = (
+        BASE_DIR / "templates",
+        BASE_DIR / "قوالب",
     )
 
+    for folder in preferred_folders:
+        candidate = folder / "student.html"
+        if candidate.is_file():
+            return folder
 
-if template_folder:
-    app.template_folder = template_folder
+    matches = [
+        path for path in BASE_DIR.rglob("student.html")
+        if path.is_file()
+    ]
 
-from flask_cors import CORS
+    if not matches:
+        raise RuntimeError(
+            "student.html was not found. Put it directly inside "
+            "the repository's templates folder."
+        )
+
+    # Prefer a folder whose actual name is templates or قوالب.
+    named_matches = [
+        path for path in matches
+        if path.parent.name.casefold() in ("templates", "قوالب")
+    ]
+
+    candidates = named_matches or matches
+    candidates.sort(key=lambda path: (len(path.relative_to(BASE_DIR).parts), str(path)))
+    return candidates[0].parent
+
+
+TEMPLATE_DIR = find_student_template()
+app = Flask(__name__, template_folder=str(TEMPLATE_DIR))
 
 CORS(
     app,
@@ -49,6 +66,7 @@ CORS(
     methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
 )
 
+
 # -------------------------------------------------
 # Configuration
 # -------------------------------------------------
@@ -56,9 +74,13 @@ CORS(
 database_url = os.environ.get("DATABASE_URL", "sqlite:///exam_editor.db")
 
 if database_url.startswith("postgres://"):
-    database_url = database_url.replace("postgres://", "postgresql+psycopg://", 1)
+    database_url = database_url.replace(
+        "postgres://", "postgresql+psycopg://", 1
+    )
 elif database_url.startswith("postgresql://"):
-    database_url = database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+    database_url = database_url.replace(
+        "postgresql://", "postgresql+psycopg://", 1
+    )
 
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
@@ -642,7 +664,7 @@ def student_submit(token):
                 total_marks=total,
                 grading_type="electronic"
             )
-           
+
             db.session.add(grade)
 
     db.session.commit()
